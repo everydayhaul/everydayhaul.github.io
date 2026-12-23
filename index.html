@@ -23,6 +23,18 @@ button.alt{background:var(--mist);color:var(--ink)}
 .msg{padding:8px 12px;margin:6px 0;background:var(--mist);border-radius:8px;width:fit-content;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
 .me{margin-left:auto;background:var(--wine);color:#fff}
 footer{border-top:1px solid var(--line);padding:20px 5%;font-size:13px}
+.two>*{min-width:0}.pd{max-width:880px;margin:auto}
+.shot{position:relative}.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:8px}.slides>*{flex:0 0 100%;scroll-snap-align:start}
+#share,#count{position:absolute;right:12px;width:auto;margin:0;background:#fff;color:var(--ink);box-shadow:0 2px 8px #0003}
+#share{top:12px;width:44px;height:44px;border-radius:50%;padding:10px}#count{bottom:12px;padding:3px 12px;border-radius:20px;font-size:12px}
+#note{position:absolute;right:64px;top:22px;font-size:12px;font-weight:700;background:#fff;border-radius:4px;padding:0 8px}#note:empty{display:none}
+.pname{font-size:26px;margin:4px 0}.cost{font-size:34px;font-weight:700;color:var(--wine)}
+.perks{list-style:none;padding:12px 14px;margin:10px 0 6px;background:var(--mist);border-radius:8px;font-size:14px;font-weight:600}.perks li::before{content:"✓";color:var(--wine);margin-right:10px}
+.buy{display:block;text-align:center;background:var(--wine);color:#fff;font-weight:700;font-size:18px;padding:15px;border-radius:8px;margin-top:12px}
+.sub{font:700 15px Manrope,sans-serif;margin:24px 0 4px}.desc{font-size:14px;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.desc.open{display:block}
+button.link{width:auto;background:none;color:var(--wine);padding:4px 0;margin:0;font-size:14px}a.link{color:var(--wine);font-weight:700;font-size:14px}
+button.line{background:#fff;color:var(--wine);border:1.5px solid var(--wine);border-radius:8px;padding:13px;margin-top:24px}
+.co{max-width:520px;margin:auto}.item{display:flex;gap:12px;margin:12px 0}.item .pic{width:72px;flex:none;font-size:24px;border-radius:6px}
 </style></head><body>
 <header><a class="logo" href="#">Everyday Haul</a><nav><a href="#">Shop</a><a href="#track">My order</a><a href="#chat">Chat</a><a href="#info">Policies</a></nav></header>
 <main id="app"></main>
@@ -58,15 +70,34 @@ function home(){
 }
 function product(id){
   const p=products.find(p=>String(p.id)===id); if(!p) return home();
-  const sel=(n,l)=>list(l).length?`<select name="${n}" required><option value="">Choose ${n}</option>${list(l).map(v=>`<option>${esc(v)}</option>`).join('')}</select>`:'';
-  const f=(n,t,extra='')=>`<input name="${n}" placeholder="${t}" aria-label="${t}" required ${extra}>`;
-  app.innerHTML=`<div class="two"><div>${(list(p.images).length?list(p.images):['']).map(i=>pic(p,i)).join('')}</div>
-  <div><h1>${esc(p.name)}</h1><p class="price">₹${esc(p.price)}, free delivery</p><p>${esc(p.description)}</p>
-  <button class="alt" id="ask">Ask about this product</button>
-  <form id="o">${sel('size',p.sizes)}${sel('colour',p.colours)}<select name="qty" aria-label="Quantity">${[1,2,3,4,5].map(n=>`<option value="${n}">Quantity ${n}</option>`).join('')}</select>
-  <h2>Delivery address</h2>${f('name','Full name')}${f('mobile','10-digit mobile number','inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10"')}${f('pincode','Pincode','inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6"')}${f('house','House number and building')}${f('area','Road, area, colony')}${f('city','City')}${f('state','State')}<input name="landmark" placeholder="Landmark (optional)">
-  <p>Payment: cash on delivery. You can cancel within 2 days, until the order ships.</p><button>Place order</button></form></div></div>`;
+  const imgs=list(p.images).length?list(p.images):[''];
+  app.innerHTML=`<div class="two pd"><div class="shot"><div class="slides" id="sl">${imgs.map(i=>pic(p,i)).join('')}</div>
+  <button id="share" aria-label="Share this product"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4.2M8.6 13.4l6.8 4.2"/></svg></button><span id="note" role="status"></span>${imgs.length>1?`<button id="count" aria-label="Next photo">1 / ${imgs.length}</button>`:''}</div>
+  <div><h1 class="pname">${esc(p.name)}</h1><div class="cost">₹${esc(p.price)}</div>
+  <ul class="perks"><li>Free delivery</li><li>Cash on delivery</li><li>Cancel within 2 days, until it ships</li></ul>
+  <a class="buy" href="#b-${esc(p.id)}">Buy now</a>
+  ${p.description?`<h2 class="sub">Product details</h2><p class="desc" id="desc">${esc(p.description)}</p><button class="link" id="more" hidden>Show more</button>`:''}
+  <button class="line" id="ask">Ask about this product</button></div></div>`;
+  $('#share').onclick=async()=>{const url=location.href.split('#')[0]+'#p-'+encodeURIComponent(p.id);
+    try{ if(navigator.share) await navigator.share({title:p.name,text:p.name+', ₹'+p.price,url});
+      else{await navigator.clipboard.writeText(url);$('#note').textContent='Link copied'} }
+    catch(e){ if(e.name!=='AbortError') $('#note').textContent='Copy the link from the address bar' }};
+  const sl=$('#sl'), c=$('#count'), at=()=>Math.round(sl.scrollLeft/sl.clientWidth);
+  if(c){ sl.onscroll=()=>c.textContent=(at()+1)+' / '+imgs.length; c.onclick=()=>sl.scrollTo({left:(at()+1)%imgs.length*sl.clientWidth,behavior:'smooth'}); }
+  const d=$('#desc'), m=$('#more');
+  if(d){ m.hidden=d.scrollHeight<=d.clientHeight+1; m.onclick=()=>m.textContent=d.classList.toggle('open')?'Show less':'Show more'; }
   $('#ask').onclick=()=>{draft=`About ${p.name}: `;location.hash='chat'};
+}
+function buy(id){
+  const p=products.find(p=>String(p.id)===id); if(!p) return home();
+  const sel=(n,l)=>list(l).length?`<select name="${n}" aria-label="${n}" required><option value="">Choose ${n}</option>${list(l).map(v=>`<option>${esc(v)}</option>`).join('')}</select>`:'';
+  const f=(n,t,extra='')=>`<input name="${n}" placeholder="${t}" aria-label="${t}" required ${extra}>`;
+  app.innerHTML=`<div class="co"><a class="link" href="#p-${esc(p.id)}">Back to product</a><h1 class="pname">Your details</h1>
+  <div class="item">${pic(p,list(p.images)[0])}<div>${esc(p.name)}<div class="price">₹${esc(p.price)}</div></div></div>
+  <form id="o">${sel('size',p.sizes)}${sel('colour',p.colours)}<select name="qty" aria-label="Quantity">${[1,2,3,4,5].map(n=>`<option value="${n}">Quantity ${n}</option>`).join('')}</select>
+  <h2>Delivery address</h2>${f('name','Full name')}${f('mobile','10-digit mobile number','inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10"')}${f('pincode','Pincode','inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6"')}${f('house','House number and building')}${f('area','Road, area, colony')}${f('city','City')}${f('state','State')}<input name="landmark" placeholder="Landmark (optional)" aria-label="Landmark">
+  <p>Payment: cash on delivery. You can cancel within 2 days, until the order ships.</p><button class="buy" id="go">Place order, ₹${esc(p.price)}</button></form></div>`;
+  $('[name=qty]').onchange=e=>$('#go').textContent='Place order, ₹'+p.price*e.target.value;
   form($('#o'),async d=>{const r=await api({...d,action:'order',productId:p.id});put('last',{orderId:r.orderId,mobile:d.mobile});
     app.innerHTML=`<h1>Order placed</h1><p>Your order ID is <b>${esc(r.orderId)}</b>. Save it to check or cancel your order.</p><p class="price">Pay ₹${esc(r.total)} on delivery.</p>`;scrollTo(0,0)});
 }
@@ -104,7 +135,7 @@ async function route(){
   const pages={track,chat,info,admin};
   if(pages[h]) return pages[h]();
   if(!products){app.textContent='Loading products…';try{products=await api({action:'products'})}catch(x){app.textContent='Could not load products. Refresh the page.';return}}
-  location.hash.startsWith('#p-')?product(location.hash.slice(3)):home();
+  h.startsWith('p-')?product(h.slice(2)):h.startsWith('b-')?buy(h.slice(2)):home();
 }
 $('#foot').textContent='Everyday Haul is run by '+SELLER;
 onhashchange=route; route();
